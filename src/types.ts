@@ -62,6 +62,9 @@ export interface Prospect {
   lastInteractionDate?: string;
 }
 
+export type EmailDirection = 'inbound' | 'outbound';
+export type Sentiment = 'positive' | 'neutral' | 'negative';
+
 export interface Interaction {
   id: string;
   prospectId: string;
@@ -71,6 +74,68 @@ export interface Interaction {
   nextAction?: string;
   contentType?: ContentType;
   contentTitle?: string;
+  emailSubject?: string;
+  emailBody?: string;
+  emailDirection?: EmailDirection;
+  isSubstantive?: boolean;
+}
+
+export type BuyingSignalType =
+  | 'dd_requested'
+  | 'term_sheet_requested'
+  | 'legal_involved'
+  | 'ic_mentioned'
+  | 'subscription_intent'
+  | 'meeting_requested'
+  | 'reference_check';
+
+export interface ExtractedSignal {
+  sourceInteractionId: string;
+  quote: string;
+  extractedAt: string;
+  confidence: number;
+}
+
+export interface TicketSizeSignal extends ExtractedSignal {
+  valueEur: number;
+  raw: string;
+}
+
+export interface TimingSignal extends ExtractedSignal {
+  expectedCloseDate: string;
+  raw: string;
+}
+
+export interface BuyingSignal extends ExtractedSignal {
+  type: BuyingSignalType;
+}
+
+export interface ObjectionSignal extends ExtractedSignal {
+  topic: string;
+}
+
+export interface SentimentSignal extends ExtractedSignal {
+  sentiment: Sentiment;
+}
+
+export interface Opportunity {
+  id: string;
+  prospectId: string;
+  fundId?: string;
+  estimatedValueEur?: number;
+  estimatedValueRaw?: string;
+  expectedCloseDate?: string;
+  probability: number;
+  stage: JourneyStage;
+  stageEnteredAt: string;
+  ticketSignals: TicketSizeSignal[];
+  timingSignals: TimingSignal[];
+  buyingSignals: BuyingSignal[];
+  objections: ObjectionSignal[];
+  sentimentSignals: SentimentSignal[];
+  stakeholders: string[];
+  lastSubstantiveReplyAt?: string;
+  lastUpdatedAt: string;
 }
 
 export interface PlannedContent {

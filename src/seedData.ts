@@ -1,4 +1,4 @@
-import { Prospect, Fund, Interaction, PlannedContent } from './types';
+import { Prospect, Fund, Interaction, PlannedContent, Opportunity } from './types';
 
 export const sampleFunds: Fund[] = [
   {
@@ -189,6 +189,17 @@ export const sampleInteractions: Interaction[] = [
     contentTitle: 'European Infrastructure: 2025 ESG Outlook',
     outcome: 'Opened email 3 times, clicked through to whitepaper',
     nextAction: 'Send fund update with recent portfolio news',
+    emailDirection: 'outbound',
+    emailSubject: 'European Infrastructure: 2025 ESG Outlook',
+    emailBody: `Cher Monsieur Dupont,
+
+Suite à notre échange à l'Euromoney forum, je vous transmets notre dernière analyse sur les perspectives ESG dans l'infrastructure européenne pour 2025. Le document explore en détail la transition énergétique et les opportunités sur les actifs régulés.
+
+Je reste à votre disposition pour en discuter.
+
+Cordialement,
+RAM`,
+    isSubstantive: false,
   },
   {
     id: 'int-002',
@@ -199,6 +210,17 @@ export const sampleInteractions: Interaction[] = [
     contentTitle: 'Q1 2025 Portfolio Performance Review',
     outcome: 'Positive response, requested call to discuss allocation',
     nextAction: 'Schedule call for mid-March',
+    emailDirection: 'inbound',
+    emailSubject: 'Re: Q1 2025 Portfolio Performance Review',
+    emailBody: `Cher,
+
+Merci pour ce document, très complet. La performance sur les actifs régulés est convaincante. Nous regardons actuellement une allocation infrastructure pour H2 2025 et votre fonds correspond bien à notre profil.
+
+Pourriez-vous m'organiser un call la semaine prochaine pour discuter d'une enveloppe potentielle ?
+
+Bien cordialement,
+Marc Dupont`,
+    isSubstantive: true,
   },
   {
     id: 'int-003',
@@ -207,6 +229,20 @@ export const sampleInteractions: Interaction[] = [
     date: '2025-03-18',
     outcome: 'Discussed ticket size (€20M–30M), expressed strong interest',
     nextAction: 'Follow up with case study and investor term sheet',
+    emailDirection: 'outbound',
+    emailSubject: 'Suivi de notre call - prochaines étapes',
+    emailBody: `Cher Monsieur Dupont,
+
+Merci pour notre échange ce matin. Comme convenu, je vous confirme les éléments :
+- Ticket envisagé : 20-30M EUR
+- Horizon : closing visé H2 2025, idéalement Q3
+- Prochaine étape : envoi d'un case study sur les toll roads baltes et term sheet indicative
+
+Je reviens vers vous d'ici 48h avec le pack DD.
+
+Cordialement,
+RAM`,
+    isSubstantive: true,
   },
   {
     id: 'int-004',
@@ -217,6 +253,14 @@ export const sampleInteractions: Interaction[] = [
     contentTitle: 'Recent Infrastructure Investment: Baltic Toll Roads',
     outcome: 'Read and asked for deeper dive on portfolio construction',
     nextAction: 'Propose in-person meeting in Paris',
+    emailDirection: 'inbound',
+    emailSubject: 'Re: Baltic Toll Roads case study',
+    emailBody: `Très intéressant, merci. Nous avons une question sur la construction du portefeuille - notamment l'exposition FX, qui nous préoccupe un peu compte tenu de notre passif EUR. Pouvez-vous nous envoyer un détail des hedges en place ?
+
+Par ailleurs, je serais ravi de vous rencontrer à Paris. Mon comité d'investissement se réunit le 12 juin, ce serait utile d'avoir un échange avant.
+
+Marc`,
+    isSubstantive: true,
   },
   {
     id: 'int-005',
@@ -225,6 +269,399 @@ export const sampleInteractions: Interaction[] = [
     date: '2025-05-10',
     outcome: 'In-person meeting in Paris, strong conviction to move forward',
     nextAction: 'Send technical DD documentation, schedule follow-up',
+    emailDirection: 'inbound',
+    emailSubject: 'Suite à notre rencontre',
+    emailBody: `Cher,
+
+Excellent échange hier. Je confirme notre intention d'aller de l'avant sur une ligne de 25M EUR sur le fonds infrastructure. Pouvez-vous nous envoyer le pack DD complet ? Notre legal team (Clifford Chance) le prendra en main dès réception.
+
+Le comité d'investissement valide formellement le 12 juin. Si tout est aligné, nous pourrions souscrire fin juin / début juillet.
+
+Bien à vous,
+Marc Dupont`,
+    isSubstantive: true,
+  },
+  {
+    id: 'int-006',
+    prospectId: 'prospect-002',
+    type: 'email_sent',
+    date: '2025-02-14',
+    contentType: 'market_insight',
+    contentTitle: 'Credit Markets: Floating Rate Opportunity',
+    outcome: 'Opened, no reply',
+    emailDirection: 'outbound',
+    emailSubject: 'Floating Rate Opportunity in EUR Credit',
+    emailBody: `Salut Sophie,
+
+Comme discuté avec Jean-Paul, je t'envoie notre note sur les opportunités en taux variable sur le crédit EUR. Le carry actuel est intéressant et la duration est faible.
+
+À discuter quand tu veux.
+RAM`,
+    isSubstantive: false,
+  },
+  {
+    id: 'int-007',
+    prospectId: 'prospect-002',
+    type: 'email_sent',
+    date: '2025-04-18',
+    contentType: 'fund_update',
+    contentTitle: 'Private Credit Fund II - April Update',
+    outcome: 'Brief reply, busy with other priorities',
+    emailDirection: 'inbound',
+    emailSubject: 'Re: Private Credit Fund II - April Update',
+    emailBody: `Salut, merci. Pas le temps de regarder en détail là, on est sur d'autres dossiers. Je reviens vers toi en mai/juin si on relance le sujet credit.
+
+Sophie`,
+    isSubstantive: true,
+  },
+  {
+    id: 'int-008',
+    prospectId: 'prospect-003',
+    type: 'email_sent',
+    date: '2025-04-03',
+    contentType: 'thought_leadership',
+    contentTitle: 'ESG in Infrastructure: A Pension Perspective',
+    outcome: 'Opened twice',
+    emailDirection: 'outbound',
+    emailSubject: 'White paper: ESG in Infrastructure for Pension Funds',
+    emailBody: `Dear Mr. Mitchell,
+
+I'm reaching out following our publication on ESG integration in European infrastructure, which I believe aligns with Thames Pension Trust's stated allocation framework.
+
+I would welcome a brief introductory conversation at your convenience.
+
+Best regards,
+RAM`,
+    isSubstantive: false,
+  },
+  {
+    id: 'int-009',
+    prospectId: 'prospect-003',
+    type: 'email_sent',
+    date: '2025-04-22',
+    emailDirection: 'inbound',
+    emailSubject: 'Re: White paper: ESG in Infrastructure for Pension Funds',
+    emailBody: `Dear,
+
+Thank you for the document. We are in early-stage research on the asset class. Realistically any allocation would be 2026, not before. Happy to be kept in the loop with quarterly insights.
+
+Regards,
+James Mitchell`,
+    outcome: 'Reply received, slow timeline',
+    isSubstantive: true,
+  },
+  {
+    id: 'int-010',
+    prospectId: 'prospect-004',
+    type: 'meeting_held',
+    date: '2025-02-08',
+    outcome: 'Met at Basel Finance Summit - strong interest',
+    emailDirection: 'outbound',
+    emailSubject: 'Folgetreffen Basel Finance Summit',
+    emailBody: `Sehr geehrte Frau Schneider,
+
+vielen Dank für das anregende Gespräch beim Basel Finance Summit. Wie besprochen sende ich Ihnen unsere aktuellen Unterlagen zum Private Credit Fund II sowie Global Real Assets.
+
+Mit freundlichen Grüßen
+RAM`,
+    isSubstantive: true,
+  },
+  {
+    id: 'int-011',
+    prospectId: 'prospect-004',
+    type: 'email_sent',
+    date: '2025-03-20',
+    emailDirection: 'inbound',
+    emailSubject: 'AW: Private Credit Fund II - Term Sheet',
+    emailBody: `Sehr geehrte,
+
+vielen Dank. Unser Investment Committee tagt am 15. Mai. Wir prüfen aktuell eine Allokation von CHF 50M, aufgeteilt auf zwei Fonds (Credit und Real Assets).
+
+Bitte senden Sie uns die formellen Subscription Documents sowie den DD-Pack. Unsere Rechtsabteilung sowie Bär & Karrer (externe Anwälte) werden den Prozess begleiten.
+
+Mit freundlichen Grüßen
+Margot Schneider`,
+    outcome: 'Confirmed CHF 50M allocation intent, IC May 15',
+    isSubstantive: true,
+  },
+  {
+    id: 'int-012',
+    prospectId: 'prospect-004',
+    type: 'email_sent',
+    date: '2025-05-12',
+    emailDirection: 'inbound',
+    emailSubject: 'AW: DD-Pack Übermittlung',
+    emailBody: `Sehr geehrte,
+
+DD-Pack erhalten und an Bär & Karrer weitergeleitet. Investment Committee hat am 15. Mai grünes Licht gegeben für CHF 50M (CHF 30M Real Assets, CHF 20M Private Credit). Closing-Zielsetzung Ende Juni.
+
+Können wir nächste Woche einen Call zum Subscription-Prozess machen?
+
+MfG
+Margot Schneider`,
+    outcome: 'IC approved, closing target end of June',
+    nextAction: 'Schedule subscription call this week',
+    isSubstantive: true,
+  },
+];
+
+export const sampleOpportunities: Opportunity[] = [
+  {
+    id: 'opp-001',
+    prospectId: 'prospect-001',
+    fundId: 'fund-001',
+    estimatedValueEur: 25_000_000,
+    estimatedValueRaw: '€25M (range 20–30M)',
+    expectedCloseDate: '2025-07-15',
+    probability: 75,
+    stage: 'conviction',
+    stageEnteredAt: '2025-03-18',
+    lastSubstantiveReplyAt: '2025-05-10',
+    lastUpdatedAt: '2025-05-10',
+    stakeholders: ['Marc Dupont (CIO)', 'Investment Committee', 'Clifford Chance (legal)'],
+    ticketSignals: [
+      {
+        sourceInteractionId: 'int-003',
+        quote: 'Ticket envisagé : 20-30M EUR',
+        valueEur: 25_000_000,
+        raw: '20-30M EUR',
+        confidence: 0.85,
+        extractedAt: '2025-03-18',
+      },
+      {
+        sourceInteractionId: 'int-005',
+        quote: "intention d'aller de l'avant sur une ligne de 25M EUR",
+        valueEur: 25_000_000,
+        raw: '25M EUR',
+        confidence: 0.95,
+        extractedAt: '2025-05-10',
+      },
+    ],
+    timingSignals: [
+      {
+        sourceInteractionId: 'int-002',
+        quote: 'allocation infrastructure pour H2 2025',
+        expectedCloseDate: '2025-09-30',
+        raw: 'H2 2025',
+        confidence: 0.6,
+        extractedAt: '2025-03-05',
+      },
+      {
+        sourceInteractionId: 'int-005',
+        quote: 'comité d\'investissement valide formellement le 12 juin',
+        expectedCloseDate: '2025-06-30',
+        raw: 'fin juin / début juillet',
+        confidence: 0.9,
+        extractedAt: '2025-05-10',
+      },
+    ],
+    buyingSignals: [
+      {
+        sourceInteractionId: 'int-005',
+        type: 'dd_requested',
+        quote: 'Pouvez-vous nous envoyer le pack DD complet ?',
+        confidence: 0.95,
+        extractedAt: '2025-05-10',
+      },
+      {
+        sourceInteractionId: 'int-005',
+        type: 'legal_involved',
+        quote: 'Notre legal team (Clifford Chance) le prendra en main',
+        confidence: 0.9,
+        extractedAt: '2025-05-10',
+      },
+      {
+        sourceInteractionId: 'int-005',
+        type: 'ic_mentioned',
+        quote: "comité d'investissement valide formellement le 12 juin",
+        confidence: 0.9,
+        extractedAt: '2025-05-10',
+      },
+    ],
+    objections: [
+      {
+        sourceInteractionId: 'int-004',
+        topic: 'FX exposure',
+        quote: "l'exposition FX, qui nous préoccupe un peu compte tenu de notre passif EUR",
+        confidence: 0.85,
+        extractedAt: '2025-04-15',
+      },
+    ],
+    sentimentSignals: [
+      {
+        sourceInteractionId: 'int-005',
+        sentiment: 'positive',
+        quote: "Excellent échange hier. Je confirme notre intention d'aller de l'avant",
+        confidence: 0.95,
+        extractedAt: '2025-05-10',
+      },
+    ],
+  },
+  {
+    id: 'opp-002',
+    prospectId: 'prospect-002',
+    fundId: 'fund-002',
+    estimatedValueEur: undefined,
+    probability: 15,
+    stage: 'education',
+    stageEnteredAt: '2025-01-22',
+    lastSubstantiveReplyAt: '2025-04-18',
+    lastUpdatedAt: '2025-04-18',
+    stakeholders: ['Sophie Renard (PM)'],
+    ticketSignals: [],
+    timingSignals: [
+      {
+        sourceInteractionId: 'int-007',
+        quote: 'Je reviens vers toi en mai/juin si on relance le sujet credit',
+        expectedCloseDate: '2025-12-31',
+        raw: 'mai/juin (conditional)',
+        confidence: 0.3,
+        extractedAt: '2025-04-18',
+      },
+    ],
+    buyingSignals: [],
+    objections: [
+      {
+        sourceInteractionId: 'int-007',
+        topic: 'Competing priorities',
+        quote: "on est sur d'autres dossiers",
+        confidence: 0.8,
+        extractedAt: '2025-04-18',
+      },
+    ],
+    sentimentSignals: [
+      {
+        sourceInteractionId: 'int-007',
+        sentiment: 'neutral',
+        quote: "Pas le temps de regarder en détail là",
+        confidence: 0.7,
+        extractedAt: '2025-04-18',
+      },
+    ],
+  },
+  {
+    id: 'opp-003',
+    prospectId: 'prospect-003',
+    fundId: 'fund-001',
+    estimatedValueEur: undefined,
+    probability: 8,
+    stage: 'discovery',
+    stageEnteredAt: '2025-04-03',
+    lastSubstantiveReplyAt: '2025-04-22',
+    lastUpdatedAt: '2025-04-22',
+    stakeholders: ['James Mitchell (Head of Alts)'],
+    ticketSignals: [],
+    timingSignals: [
+      {
+        sourceInteractionId: 'int-009',
+        quote: 'any allocation would be 2026, not before',
+        expectedCloseDate: '2026-06-30',
+        raw: '2026',
+        confidence: 0.7,
+        extractedAt: '2025-04-22',
+      },
+    ],
+    buyingSignals: [],
+    objections: [
+      {
+        sourceInteractionId: 'int-009',
+        topic: 'Long timeline',
+        quote: 'We are in early-stage research on the asset class',
+        confidence: 0.85,
+        extractedAt: '2025-04-22',
+      },
+    ],
+    sentimentSignals: [
+      {
+        sourceInteractionId: 'int-009',
+        sentiment: 'neutral',
+        quote: 'Happy to be kept in the loop with quarterly insights',
+        confidence: 0.7,
+        extractedAt: '2025-04-22',
+      },
+    ],
+  },
+  {
+    id: 'opp-004',
+    prospectId: 'prospect-004',
+    fundId: 'fund-002',
+    estimatedValueEur: 53_000_000,
+    estimatedValueRaw: 'CHF 50M (€53M equiv.) - split Real Assets 30M / Credit 20M',
+    expectedCloseDate: '2025-06-30',
+    probability: 90,
+    stage: 'decision',
+    stageEnteredAt: '2025-03-20',
+    lastSubstantiveReplyAt: '2025-05-12',
+    lastUpdatedAt: '2025-05-12',
+    stakeholders: ['Margot Schneider (Senior Advisor)', 'Investment Committee', 'Bär & Karrer (legal)'],
+    ticketSignals: [
+      {
+        sourceInteractionId: 'int-011',
+        quote: 'Wir prüfen aktuell eine Allokation von CHF 50M',
+        valueEur: 53_000_000,
+        raw: 'CHF 50M',
+        confidence: 0.9,
+        extractedAt: '2025-03-20',
+      },
+      {
+        sourceInteractionId: 'int-012',
+        quote: 'grünes Licht gegeben für CHF 50M (CHF 30M Real Assets, CHF 20M Private Credit)',
+        valueEur: 53_000_000,
+        raw: 'CHF 50M confirmed',
+        confidence: 0.99,
+        extractedAt: '2025-05-12',
+      },
+    ],
+    timingSignals: [
+      {
+        sourceInteractionId: 'int-012',
+        quote: 'Closing-Zielsetzung Ende Juni',
+        expectedCloseDate: '2025-06-30',
+        raw: 'Ende Juni',
+        confidence: 0.95,
+        extractedAt: '2025-05-12',
+      },
+    ],
+    buyingSignals: [
+      {
+        sourceInteractionId: 'int-011',
+        type: 'term_sheet_requested',
+        quote: 'Bitte senden Sie uns die formellen Subscription Documents',
+        confidence: 0.95,
+        extractedAt: '2025-03-20',
+      },
+      {
+        sourceInteractionId: 'int-011',
+        type: 'legal_involved',
+        quote: 'Unsere Rechtsabteilung sowie Bär & Karrer',
+        confidence: 0.9,
+        extractedAt: '2025-03-20',
+      },
+      {
+        sourceInteractionId: 'int-012',
+        type: 'ic_mentioned',
+        quote: 'Investment Committee hat am 15. Mai grünes Licht gegeben',
+        confidence: 0.99,
+        extractedAt: '2025-05-12',
+      },
+      {
+        sourceInteractionId: 'int-012',
+        type: 'subscription_intent',
+        quote: 'Können wir nächste Woche einen Call zum Subscription-Prozess machen?',
+        confidence: 0.95,
+        extractedAt: '2025-05-12',
+      },
+    ],
+    objections: [],
+    sentimentSignals: [
+      {
+        sourceInteractionId: 'int-012',
+        sentiment: 'positive',
+        quote: 'IC approved, closing target end of June',
+        confidence: 0.95,
+        extractedAt: '2025-05-12',
+      },
+    ],
   },
 ];
 

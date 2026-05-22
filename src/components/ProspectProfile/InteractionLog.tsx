@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
-import { Plus, X } from 'lucide-react';
-import { Interaction, InteractionType } from '../../types';
+import { Plus, X, Sparkles } from 'lucide-react';
+import { Interaction, InteractionType, EmailDirection } from '../../types';
 
 interface InteractionLogProps {
   prospectId: string;
@@ -18,14 +18,20 @@ const interactionTypes: { value: InteractionType; label: string }[] = [
 export default function InteractionLog({ prospectId }: InteractionLogProps) {
   const { addInteraction } = useAppContext();
   const [showForm, setShowForm] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [formData, setFormData] = useState({
     type: 'email_sent' as InteractionType,
     date: new Date().toISOString().split('T')[0],
     outcome: '',
     nextAction: '',
+    emailSubject: '',
+    emailBody: '',
+    emailDirection: 'inbound' as EmailDirection,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isEmail = formData.type === 'email_sent';
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const interaction: Interaction = {
@@ -35,15 +41,26 @@ export default function InteractionLog({ prospectId }: InteractionLogProps) {
       date: formData.date,
       outcome: formData.outcome || undefined,
       nextAction: formData.nextAction || undefined,
+      emailSubject: isEmail && formData.emailSubject ? formData.emailSubject : undefined,
+      emailBody: isEmail && formData.emailBody ? formData.emailBody : undefined,
+      emailDirection: isEmail && formData.emailBody ? formData.emailDirection : undefined,
     };
 
-    addInteraction(interaction);
+    setExtracting(true);
+    try {
+      await addInteraction(interaction);
+    } finally {
+      setExtracting(false);
+    }
 
     setFormData({
       type: 'email_sent',
       date: new Date().toISOString().split('T')[0],
       outcome: '',
       nextAction: '',
+      emailSubject: '',
+      emailBody: '',
+      emailDirection: 'inbound',
     });
     setShowForm(false);
   };
@@ -111,11 +128,57 @@ export default function InteractionLog({ prospectId }: InteractionLogProps) {
             />
           </div>
 
+          {isEmail && (
+            <div className="border-t border-navy-700 pt-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs text-accent">
+                <Sparkles size={14} />
+                <span>Paste the email — ticket size, timing and buying signals will be extracted automatically.</span>
+              </div>
+
+              <div className="flex gap-2">
+                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="direction"
+                    checked={formData.emailDirection === 'inbound'}
+                    onChange={() => setFormData({ ...formData, emailDirection: 'inbound' })}
+                  />
+                  Inbound
+                </label>
+                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="direction"
+                    checked={formData.emailDirection === 'outbound'}
+                    onChange={() => setFormData({ ...formData, emailDirection: 'outbound' })}
+                  />
+                  Outbound
+                </label>
+              </div>
+
+              <input
+                type="text"
+                placeholder="Subject"
+                value={formData.emailSubject}
+                onChange={(e) => setFormData({ ...formData, emailSubject: e.target.value })}
+                className="w-full bg-navy-700 border border-navy-600 rounded px-3 py-2 text-slate-300 text-sm"
+              />
+
+              <textarea
+                value={formData.emailBody}
+                onChange={(e) => setFormData({ ...formData, emailBody: e.target.value })}
+                placeholder="Paste the email body here…"
+                className="w-full bg-navy-700 border border-navy-600 rounded px-3 py-2 text-slate-300 text-sm h-32 resize-none font-mono"
+              />
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full bg-gold text-navy-900 font-semibold py-2 rounded hover:bg-accent transition-colors"
+            disabled={extracting}
+            className="w-full bg-gold text-navy-900 font-semibold py-2 rounded hover:bg-accent transition-colors disabled:opacity-60 disabled:cursor-wait"
           >
-            Log Interaction
+            {extracting ? 'Extracting signals…' : 'Log Interaction'}
           </button>
         </form>
       )}

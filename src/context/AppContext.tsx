@@ -1,12 +1,21 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Prospect, Fund, Interaction, PlannedContent, AppSettings } from '../types';
-import { sampleProspects, sampleFunds, sampleInteractions, samplePlannedContent } from '../seedData';
+import Anthropic from '@anthropic-ai/sdk';
+import { Prospect, Fund, Interaction, PlannedContent, AppSettings, Opportunity } from '../types';
+import {
+  sampleProspects,
+  sampleFunds,
+  sampleInteractions,
+  samplePlannedContent,
+  sampleOpportunities,
+} from '../seedData';
+import { extractFromInteraction } from '../services/opportunityExtraction';
 
 interface AppContextType {
   prospects: Prospect[];
   funds: Fund[];
   interactions: Interaction[];
   plannedContent: PlannedContent[];
+  opportunities: Opportunity[];
   settings: AppSettings;
 
   addProspect: (prospect: Prospect) => void;
@@ -17,7 +26,7 @@ interface AppContextType {
   updateFund: (fund: Fund) => void;
   deleteFund: (id: string) => void;
 
-  addInteraction: (interaction: Interaction) => void;
+  addInteraction: (interaction: Interaction) => Promise<void>;
 
   addPlannedContent: (content: PlannedContent) => void;
   updatePlannedContent: (content: PlannedContent) => void;
@@ -29,6 +38,7 @@ interface AppContextType {
   getProspectPlannedContent: (prospectId: string) => PlannedContent[];
   getFundById: (fundId: string) => Fund | undefined;
   getProspectById: (prospectId: string) => Prospect | undefined;
+  getOpportunityByProspectId: (prospectId: string) => Opportunity | undefined;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -38,6 +48,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [funds, setFunds] = useState<Fund[]>(sampleFunds);
   const [interactions, setInteractions] = useState<Interaction[]>(sampleInteractions);
   const [plannedContent, setPlannedContent] = useState<PlannedContent[]>(samplePlannedContent);
+  const [opportunities, setOpportunities] = useState<Opportunity[]>(sampleOpportunities);
   const [settings, setSettings] = useState<AppSettings>({
     workingLanguage: 'en',
     apiKey: localStorage.getItem('anthropic-api-key') || '',
@@ -58,6 +69,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('plannedContent', JSON.stringify(plannedContent));
   }, [plannedContent]);
+
+  useEffect(() => {
+    localStorage.setItem('opportunities', JSON.stringify(opportunities));
+  }, [opportunities]);
 
   const addProspect = (prospect: Prospect) => {
     setProspects([...prospects, prospect]);
@@ -83,8 +98,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFunds(funds.filter((f) => f.id !== id));
   };
 
-  const addInteraction = (interaction: Interaction) => {
-    setInteractions([...interactions, interaction]);
+  const addInteraction = async (interaction: Interaction) => {
+    setInteractions((prev) => [...prev, interaction]);
+
+    if (!interaction.emailBody) return;
+    const prospect = prospects.find((p) => p.id === interaction.prospectId);
+    if (!prospect) return;
+    const existing = opportunities.find((o) => o.prospectId === interaction.prospectId);
+    const client = settings.apiKey ? new Anthropic({ apiKey: settings.apiKey }) : null;
+
+    try {
+      const updated = await extractFromInteraction(client, interaction, prospect, existing);
+      if (!updated) return;
+      setOpportunities((prev) => {
+        const idx = prev.findIndex((o) => o.id === updated.id);
+        if (idx < 0) return [...prev, updated];
+        const copy = [...prev];
+        copy[idx] = updated;
+        return copy;
+      });
+    } catch (err) {
+      console.error('Opportunity extraction failed', err);
+    }
   };
 
   const addPlannedContent = (content: PlannedContent) => {
@@ -125,6 +160,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return prospects.find((p) => p.id === prospectId);
   };
 
+  const getOpportunityByProspectId = (prospectId: string) => {
+    return opportunities.find((o) => o.prospectId === prospectId);
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -132,6 +171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         funds,
         interactions,
         plannedContent,
+        opportunities,
         settings,
         addProspect,
         updateProspect,
@@ -148,6 +188,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getProspectPlannedContent,
         getFundById,
         getProspectById,
+        getOpportunityByProspectId,
       }}
     >
       {children}
