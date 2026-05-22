@@ -3,9 +3,10 @@ import { AppProvider } from './context/AppContext';
 import Dashboard from './components/Dashboard';
 import ProspectProfile from './components/ProspectProfile';
 import Settings from './components/Settings';
-import { Menu, X, Settings as SettingsIcon } from 'lucide-react';
+import Reports from './components/Reports';
+import { Menu, X, Settings as SettingsIcon, LayoutDashboard, BarChart3 } from 'lucide-react';
 
-type View = 'dashboard' | 'prospect' | 'settings';
+type View = 'dashboard' | 'prospect' | 'settings' | 'reports';
 
 export default function App() {
   const [view, setView] = useState<View>('dashboard');
@@ -39,16 +40,39 @@ export default function App() {
               <span className="text-sm text-slate-400 ml-4">
                 {view === 'dashboard' && 'Pipeline Manager'}
                 {view === 'prospect' && 'Prospect Profile'}
+                {view === 'reports' && 'Sales Reports'}
                 {view === 'settings' && 'Settings'}
               </span>
             </div>
-            <button
-              onClick={() => setView('settings')}
-              className="p-2 hover:bg-navy-600 rounded-lg transition-colors"
-              title="Settings"
-            >
-              <SettingsIcon size={20} className="text-slate-300" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setView('dashboard')}
+                className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 px-3 text-sm ${
+                  view === 'dashboard' ? 'bg-navy-600 text-gold' : 'text-slate-300 hover:bg-navy-600'
+                }`}
+                title="Pipeline"
+              >
+                <LayoutDashboard size={18} />
+                <span className="hidden md:inline">Pipeline</span>
+              </button>
+              <button
+                onClick={() => setView('reports')}
+                className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 px-3 text-sm ${
+                  view === 'reports' ? 'bg-navy-600 text-gold' : 'text-slate-300 hover:bg-navy-600'
+                }`}
+                title="Reports"
+              >
+                <BarChart3 size={18} />
+                <span className="hidden md:inline">Reports</span>
+              </button>
+              <button
+                onClick={() => setView('settings')}
+                className="p-2 hover:bg-navy-600 rounded-lg transition-colors"
+                title="Settings"
+              >
+                <SettingsIcon size={20} className="text-slate-300" />
+              </button>
+            </div>
           </div>
         </header>
 
@@ -56,6 +80,7 @@ export default function App() {
         <div className="flex-1 overflow-hidden">
           {view === 'dashboard' && <Dashboard onSelectProspect={handleProspectSelect} />}
           {view === 'prospect' && selectedProspectId && <ProspectProfile prospectId={selectedProspectId} onBack={handleBack} />}
+          {view === 'reports' && <Reports />}
           {view === 'settings' && <Settings />}
         </div>
 
