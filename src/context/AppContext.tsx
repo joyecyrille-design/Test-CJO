@@ -58,10 +58,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [plannedContent, setPlannedContent] = useState<PlannedContent[]>(() =>
     loadStored('plannedContent', samplePlannedContent)
   );
-  const [settings, setSettings] = useState<AppSettings>({
+  const [settings, setSettings] = useState<AppSettings>(() => ({
     workingLanguage: 'en',
+    ...loadStored<Partial<AppSettings>>('appSettings', {}),
     apiKey: localStorage.getItem('anthropic-api-key') || '',
-  });
+  }));
   const [tasks, setTasks] = useState<SalesTask[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('salesTasks') || '[]');
@@ -144,9 +145,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateSettings = (newSettings: Partial<AppSettings>) => {
     const updated = { ...settings, ...newSettings };
     setSettings(updated);
-    if (newSettings.apiKey) {
+    if (newSettings.apiKey !== undefined) {
       localStorage.setItem('anthropic-api-key', newSettings.apiKey);
     }
+    // The API key has its own storage entry; everything else (working
+    // language, Dynamics connection identifiers — no secrets) persists here
+    const { apiKey: _apiKey, ...rest } = updated;
+    localStorage.setItem('appSettings', JSON.stringify(rest));
   };
 
   const setBriefingResult = (newBriefing: SalesBriefing, newTasks: SalesTask[]) => {

@@ -102,9 +102,16 @@ export interface JourneyPlannerOutput {
   }>;
 }
 
+export interface DynamicsConfig {
+  tenantId: string;
+  clientId: string;
+  orgUrl: string;
+}
+
 export interface AppSettings {
   workingLanguage: Language;
   apiKey: string;
+  dynamics?: DynamicsConfig;
 }
 
 export type TaskPriority = 'high' | 'medium' | 'low';

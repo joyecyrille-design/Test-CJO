@@ -68,10 +68,11 @@ The **Insights** tab turns the CRM's communication record into day-to-day guidan
 
 ### Dynamics 365 Connection (optional)
 Instead of local sample data, the app can read directly from Microsoft Dynamics 365:
-- A small Node proxy (`server/`) authenticates to Microsoft Entra ID (client-credentials flow) and queries the Dataverse Web API — credentials never reach the browser
-- Pulls **contacts, emails, phone calls, appointments, and notes (annotations)** and maps them onto the app's prospect/interaction model
+- **Delegated sign-in (recommended):** you log in with your own Microsoft account (MSAL popup, PKCE — no secret anywhere). The browser calls the Dataverse Web API directly with your short-lived token, so the tool only sees what you can see, MFA/conditional access apply, and audit logs show you personally
+- **Service connection (advanced):** a small Node proxy (`server/`) using client credentials, for unattended/scheduled syncs only
+- Both pull **contacts, emails, phone calls, appointments, and notes (annotations)** and map them onto the app's prospect/interaction model
 - **Never queries opportunities** — the insights engine works purely from communications and notes
-- One-click **Sync from Dynamics** in Settings; local sample data remains available as a fallback ("Restore sample data")
+- One-click **Sign in with Microsoft & Sync** in Settings; local sample data remains available as a fallback ("Restore sample data")
 
 ## Tech Stack
 
@@ -157,13 +158,23 @@ The app will open at `http://localhost:5173` (or next available port).
 
 ### 5. (Optional) Connect Dynamics 365
 
-1. In Microsoft Entra ID, create an app registration with a client secret, and add it as an
-   **application user** in your Dynamics environment with read access to contacts, activities, and notes
-2. Copy `server/.env.example` to `server/.env` and fill in the tenant ID, client ID, client secret, and org URL
-3. Start the proxy: `npm run server` (the Vite dev server forwards `/api` to it automatically)
-4. In Settings → **Dynamics 365 Connection**, click **Sync from Dynamics**
+**Recommended — sign in with your own account (no secrets):**
 
-The proxy reads contacts, emails, calls, meetings, and notes — opportunities are never queried.
+1. Ask IT for (or create) an Entra ID app registration of type **Single-page application** with:
+   - Redirect URI: `http://localhost:5173` (or wherever the app is hosted)
+   - Delegated API permission: Dynamics CRM → `user_impersonation`
+2. In Settings → **Dynamics 365 Connection**, enter the **tenant ID**, **application (client) ID**, and your
+   **org URL** (e.g. `https://yourorg.crm.dynamics.com`) — these are identifiers, not secrets
+3. Click **Sign in with Microsoft & Sync** — a Microsoft login popup appears, then your contacts, emails,
+   calls, meetings, and notes load directly from Dataverse
+
+**Advanced — unattended service connection** (for scheduled jobs, e.g. an automatic morning briefing):
+
+1. Use an app registration with a client secret added as an **application user** in Dynamics
+2. Copy `server/.env.example` to `server/.env`, fill in the four values, and run `npm run server`
+3. In Settings → Dynamics 365 Connection → *Advanced*, click **Sync via service connection**
+
+Both paths read contacts, emails, calls, meetings, and notes — opportunities are never queried.
 Synced data persists in the browser; **Restore sample data** brings back the demo dataset.
 
 Your API key is stored in browser localStorage and never sent to external servers (except Anthropic).
