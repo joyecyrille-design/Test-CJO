@@ -31,6 +31,9 @@ interface AppContextType {
   toggleTask: (taskId: string) => void;
   deleteTask: (taskId: string) => void;
 
+  replaceData: (prospects: Prospect[], interactions: Interaction[]) => void;
+  restoreSampleData: () => void;
+
   getProspectInteractions: (prospectId: string) => Interaction[];
   getProspectPlannedContent: (prospectId: string) => PlannedContent[];
   getFundById: (fundId: string) => Fund | undefined;
@@ -39,11 +42,22 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+function loadStored<T>(key: string, fallback: T): T {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored ? (JSON.parse(stored) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [prospects, setProspects] = useState<Prospect[]>(sampleProspects);
-  const [funds, setFunds] = useState<Fund[]>(sampleFunds);
-  const [interactions, setInteractions] = useState<Interaction[]>(sampleInteractions);
-  const [plannedContent, setPlannedContent] = useState<PlannedContent[]>(samplePlannedContent);
+  const [prospects, setProspects] = useState<Prospect[]>(() => loadStored('prospects', sampleProspects));
+  const [funds, setFunds] = useState<Fund[]>(() => loadStored('funds', sampleFunds));
+  const [interactions, setInteractions] = useState<Interaction[]>(() => loadStored('interactions', sampleInteractions));
+  const [plannedContent, setPlannedContent] = useState<PlannedContent[]>(() =>
+    loadStored('plannedContent', samplePlannedContent)
+  );
   const [settings, setSettings] = useState<AppSettings>({
     workingLanguage: 'en',
     apiKey: localStorage.getItem('anthropic-api-key') || '',
@@ -149,6 +163,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   };
 
+  const replaceData = (newProspects: Prospect[], newInteractions: Interaction[]) => {
+    setProspects(newProspects);
+    setInteractions(newInteractions);
+  };
+
+  const restoreSampleData = () => {
+    setProspects(sampleProspects);
+    setInteractions(sampleInteractions);
+    setFunds(sampleFunds);
+    setPlannedContent(samplePlannedContent);
+  };
+
   const getProspectInteractions = (prospectId: string) => {
     return interactions.filter((i) => i.prospectId === prospectId).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   };
@@ -191,6 +217,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBriefingResult,
         toggleTask,
         deleteTask,
+        replaceData,
+        restoreSampleData,
         getProspectInteractions,
         getProspectPlannedContent,
         getFundById,

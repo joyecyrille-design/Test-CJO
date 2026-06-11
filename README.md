@@ -66,6 +66,13 @@ The **Insights** tab turns the CRM's communication record into day-to-day guidan
 - Timeline view showing full journey progression
 - Outcome and next-action tracking
 
+### Dynamics 365 Connection (optional)
+Instead of local sample data, the app can read directly from Microsoft Dynamics 365:
+- A small Node proxy (`server/`) authenticates to Microsoft Entra ID (client-credentials flow) and queries the Dataverse Web API — credentials never reach the browser
+- Pulls **contacts, emails, phone calls, appointments, and notes (annotations)** and maps them onto the app's prospect/interaction model
+- **Never queries opportunities** — the insights engine works purely from communications and notes
+- One-click **Sync from Dynamics** in Settings; local sample data remains available as a fallback ("Restore sample data")
+
 ## Tech Stack
 
 - **Frontend:** React 18 + TypeScript
@@ -73,7 +80,7 @@ The **Insights** tab turns the CRM's communication record into day-to-day guidan
 - **Build:** Vite
 - **AI:** Anthropic Claude API (Claude Opus 4.8)
 - **State:** React Context + localStorage persistence
-- **No backend required** — all AI calls client-side
+- **CRM:** optional Express proxy for Dynamics 365 (Dataverse Web API); local mode needs no backend
 
 ## Project Structure
 
@@ -147,6 +154,17 @@ The app will open at `http://localhost:5173` (or next available port).
 2. Paste your Anthropic API key
 3. (Optional) Choose your working language for AI briefs
 4. Click **Save Settings**
+
+### 5. (Optional) Connect Dynamics 365
+
+1. In Microsoft Entra ID, create an app registration with a client secret, and add it as an
+   **application user** in your Dynamics environment with read access to contacts, activities, and notes
+2. Copy `server/.env.example` to `server/.env` and fill in the tenant ID, client ID, client secret, and org URL
+3. Start the proxy: `npm run server` (the Vite dev server forwards `/api` to it automatically)
+4. In Settings → **Dynamics 365 Connection**, click **Sync from Dynamics**
+
+The proxy reads contacts, emails, calls, meetings, and notes — opportunities are never queried.
+Synced data persists in the browser; **Restore sample data** brings back the demo dataset.
 
 Your API key is stored in browser localStorage and never sent to external servers (except Anthropic).
 

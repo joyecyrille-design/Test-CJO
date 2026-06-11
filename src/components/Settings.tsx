@@ -1,13 +1,52 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { Eye, EyeOff, Save } from 'lucide-react';
+import { Eye, EyeOff, Save, RefreshCw, Database, Undo2 } from 'lucide-react';
 import { Language } from '../types';
+import { fetchCrmStatus, fetchCrmData } from '../services/crmService';
 
 export default function Settings() {
-  const { settings, updateSettings } = useAppContext();
+  const { settings, updateSettings, replaceData, restoreSampleData } = useAppContext();
   const [showApiKey, setShowApiKey] = useState(false);
   const [formData, setFormData] = useState(settings);
   const [saved, setSaved] = useState(false);
+
+  const [crmConfigured, setCrmConfigured] = useState<boolean | null>(null);
+  const [crmOrgUrl, setCrmOrgUrl] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState('');
+  const [syncError, setSyncError] = useState('');
+
+  useEffect(() => {
+    fetchCrmStatus()
+      .then((status) => {
+        setCrmConfigured(status.configured);
+        setCrmOrgUrl(status.orgUrl);
+      })
+      .catch(() => setCrmConfigured(false));
+  }, []);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncError('');
+    setSyncMessage('');
+    try {
+      const data = await fetchCrmData();
+      replaceData(data.prospects, data.interactions);
+      setSyncMessage(
+        `Synced ${data.prospects.length} prospects and ${data.interactions.length} interactions from Dynamics.`
+      );
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Sync failed');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleRestoreSample = () => {
+    restoreSampleData();
+    setSyncMessage('Sample data restored.');
+    setSyncError('');
+  };
 
   const handleSave = () => {
     updateSettings(formData);
@@ -69,6 +108,66 @@ export default function Settings() {
           )}
         </div>
 
+        {/* Dynamics 365 Connection */}
+        <div className="bg-navy-800 border border-navy-600 rounded-lg p-6 mb-6">
+          <h2 className="text-xl font-serif font-semibold text-gold mb-4 flex items-center gap-2">
+            <Database size={20} />
+            Dynamics 365 Connection
+          </h2>
+
+          <p className="text-sm text-slate-400 mb-4">
+            Pull contacts, emails, calls, meetings, and notes directly from your CRM. Opportunities and
+            fund-interest data are never read. Credentials live in <code className="text-slate-300">server/.env</code>{' '}
+            on the proxy — they never reach the browser.
+          </p>
+
+          {crmConfigured === null && <p className="text-sm text-slate-500">Checking connection…</p>}
+
+          {crmConfigured === false && (
+            <div className="p-3 bg-amber-900/20 border border-amber-700 rounded text-sm text-amber-300 mb-4">
+              Not connected. Start the proxy with <code>npm run server</code> and configure{' '}
+              <code>server/.env</code> (see <code>server/.env.example</code>). The app keeps working with local
+              data in the meantime.
+            </div>
+          )}
+
+          {crmConfigured && (
+            <div className="p-3 bg-green-900/20 border border-green-700 rounded text-sm text-green-300 mb-4">
+              ✓ Connected to {crmOrgUrl}
+            </div>
+          )}
+
+          {syncMessage && (
+            <div className="p-3 bg-green-900/20 border border-green-700 rounded text-sm text-green-300 mb-4">
+              {syncMessage}
+            </div>
+          )}
+
+          {syncError && (
+            <div className="p-3 bg-red-900/20 border border-red-700 rounded text-sm text-red-300 mb-4">
+              {syncError}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={handleSync}
+              disabled={!crmConfigured || syncing}
+              className="flex items-center gap-2 px-4 py-2 bg-accent text-navy-900 font-semibold rounded hover:bg-gold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} />
+              {syncing ? 'Syncing…' : 'Sync from Dynamics'}
+            </button>
+            <button
+              onClick={handleRestoreSample}
+              className="flex items-center gap-2 px-4 py-2 bg-navy-700 text-slate-300 font-semibold rounded hover:bg-navy-600 transition-colors"
+            >
+              <Undo2 size={16} />
+              Restore sample data
+            </button>
+          </div>
+        </div>
+
         {/* Working Language Section */}
         <div className="bg-navy-800 border border-navy-600 rounded-lg p-6 mb-6">
           <h2 className="text-xl font-serif font-semibold text-gold mb-4">Salesperson Settings</h2>
@@ -105,8 +204,8 @@ export default function Settings() {
             <div>
               <p className="font-semibold text-slate-300 mb-1">Powered by</p>
               <p>
-                Anthropic Claude Sonnet 4.0 for AI-powered journey planning, content recommendations, and
-                multilingual narrative generation
+                Anthropic Claude Opus 4.8 for AI-powered journey planning, content recommendations, daily
+                briefings, and multilingual narrative generation
               </p>
             </div>
 
