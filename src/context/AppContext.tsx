@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Prospect, Fund, Interaction, PlannedContent, AppSettings } from '../types';
+import { Prospect, Fund, Interaction, PlannedContent, AppSettings, SalesTask, SalesBriefing } from '../types';
 import { sampleProspects, sampleFunds, sampleInteractions, samplePlannedContent } from '../seedData';
 
 interface AppContextType {
@@ -8,6 +8,8 @@ interface AppContextType {
   interactions: Interaction[];
   plannedContent: PlannedContent[];
   settings: AppSettings;
+  tasks: SalesTask[];
+  briefing: SalesBriefing | null;
 
   addProspect: (prospect: Prospect) => void;
   updateProspect: (prospect: Prospect) => void;
@@ -24,6 +26,10 @@ interface AppContextType {
   deletePlannedContent: (id: string) => void;
 
   updateSettings: (settings: Partial<AppSettings>) => void;
+
+  setBriefingResult: (briefing: SalesBriefing, tasks: SalesTask[]) => void;
+  toggleTask: (taskId: string) => void;
+  deleteTask: (taskId: string) => void;
 
   getProspectInteractions: (prospectId: string) => Interaction[];
   getProspectPlannedContent: (prospectId: string) => PlannedContent[];
@@ -42,6 +48,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     workingLanguage: 'en',
     apiKey: localStorage.getItem('anthropic-api-key') || '',
   });
+  const [tasks, setTasks] = useState<SalesTask[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('salesTasks') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [briefing, setBriefing] = useState<SalesBriefing | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('salesBriefing') || 'null');
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     localStorage.setItem('prospects', JSON.stringify(prospects));
@@ -58,6 +78,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('plannedContent', JSON.stringify(plannedContent));
   }, [plannedContent]);
+
+  useEffect(() => {
+    localStorage.setItem('salesTasks', JSON.stringify(tasks));
+  }, [tasks]);
+
+  useEffect(() => {
+    localStorage.setItem('salesBriefing', JSON.stringify(briefing));
+  }, [briefing]);
 
   const addProspect = (prospect: Prospect) => {
     setProspects([...prospects, prospect]);
@@ -107,6 +135,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const setBriefingResult = (newBriefing: SalesBriefing, newTasks: SalesTask[]) => {
+    setBriefing(newBriefing);
+    // Keep open tasks from previous briefings; replace completed ones with the fresh list
+    setTasks((prev) => [...prev.filter((t) => !t.done), ...newTasks]);
+  };
+
+  const toggleTask = (taskId: string) => {
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)));
+  };
+
+  const deleteTask = (taskId: string) => {
+    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+  };
+
   const getProspectInteractions = (prospectId: string) => {
     return interactions.filter((i) => i.prospectId === prospectId).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   };
@@ -133,6 +175,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         interactions,
         plannedContent,
         settings,
+        tasks,
+        briefing,
         addProspect,
         updateProspect,
         deleteProspect,
@@ -144,6 +188,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatePlannedContent,
         deletePlannedContent,
         updateSettings,
+        setBriefingResult,
+        toggleTask,
+        deleteTask,
         getProspectInteractions,
         getProspectPlannedContent,
         getFundById,

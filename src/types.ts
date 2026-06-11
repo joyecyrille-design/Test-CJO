@@ -106,3 +106,34 @@ export interface AppSettings {
   workingLanguage: Language;
   apiKey: string;
 }
+
+export type TaskPriority = 'high' | 'medium' | 'low';
+export type TaskCategory = 'follow_up' | 'call' | 'email' | 'meeting' | 'relationship' | 'admin';
+export type InsightSeverity = 'opportunity' | 'warning' | 'info';
+
+export interface SalesTask {
+  id: string;
+  prospectId?: string;
+  prospectName?: string;
+  title: string;
+  rationale: string;
+  priority: TaskPriority;
+  category: TaskCategory;
+  suggestedTiming?: string;
+  done: boolean;
+  createdAt: string;
+}
+
+export interface SalesInsight {
+  title: string;
+  detail: string;
+  severity: InsightSeverity;
+  prospectIds: string[];
+}
+
+export interface SalesBriefing {
+  generatedAt: string;
+  summary: string;
+  insights: SalesInsight[];
+  suggestedViews: string[];
+}

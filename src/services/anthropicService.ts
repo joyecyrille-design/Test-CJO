@@ -1,7 +1,18 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { Prospect, Interaction, PlannedContent, Fund, JourneyPlannerOutput, AIRecommendation, ActionTrigger } from '../types';
+import {
+  Prospect,
+  Interaction,
+  PlannedContent,
+  Fund,
+  JourneyPlannerOutput,
+  AIRecommendation,
+  ActionTrigger,
+  SalesBriefing,
+  SalesTask,
+} from '../types';
 
 const MODEL = 'claude-sonnet-4-20250514';
+const BRIEFING_MODEL = 'claude-opus-4-8';
 const MAX_TOKENS = 1000;
 
 const getToneDescription = (prospect: Prospect): string => {
@@ -276,6 +287,141 @@ Output one line: "[ContentType]: [Title]"`;
 
   const recommendation = message.content[0].type === 'text' ? message.content[0].text : '';
   return { hasGap: true, recommendation };
+}
+
+const interactionTypeLabels: Record<Interaction['type'], string> = {
+  email_sent: 'Email',
+  call_made: 'Call',
+  meeting_held: 'Meeting',
+  content_shared: 'Content shared',
+  event_attended: 'Event',
+};
+
+// Builds a per-prospect digest of emails and notes only. Fund interests and
+// planned content (opportunities) are intentionally left out — the briefing is
+// based purely on what was communicated and noted.
+function buildCommunicationDigest(prospects: Prospect[], interactions: Interaction[]): string {
+  return prospects
+    .map((p) => {
+      const history = interactions
+        .filter((i) => i.prospectId === p.id)
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        .map((i) => {
+          const parts = [`${i.date} — ${interactionTypeLabels[i.type]}`];
+          if (i.contentTitle) parts.push(`subject: "${i.contentTitle}"`);
+          if (i.outcome) parts.push(`outcome: ${i.outcome}`);
+          if (i.nextAction) parts.push(`next action noted: ${i.nextAction}`);
+          return `  - ${parts.join(' | ')}`;
+        })
+        .join('\n');
+
+      return [
+        `### ${p.firstName} ${p.lastName} (id: ${p.id})`,
+        `${p.role} at ${p.company} — ${p.investorType}, AUM ${p.aumManaged}`,
+        `Relationship notes: ${p.relationshipContext.notes || 'None'}`,
+        `Warmth: ${p.relationshipContext.relationshipWarmth} | Last contact: ${p.lastInteractionDate || 'Never'}`,
+        `Communication log:`,
+        history || '  - No interactions logged yet',
+      ].join('\n');
+    })
+    .join('\n\n');
+}
+
+export interface SalesBriefingResult {
+  briefing: SalesBriefing;
+  tasks: SalesTask[];
+}
+
+export async function generateSalesBriefing(
+  client: Anthropic,
+  prospects: Prospect[],
+  interactions: Interaction[],
+  workingLanguage: 'fr' | 'en'
+): Promise<SalesBriefingResult> {
+  const digest = buildCommunicationDigest(prospects, interactions);
+  const today = new Date().toISOString().slice(0, 10);
+
+  const prompt = `You are a sales operations coach for an asset management salesperson. Today is ${today}.
+
+Below is the full CRM communication record: every email, call, meeting, and the salesperson's own notes for each prospect. Pipeline opportunities and fund-interest data have been deliberately excluded — base your analysis ONLY on what was communicated and noted.
+
+${digest}
+
+Analyze this record and produce:
+1. A short summary (3-4 sentences) of where the salesperson's day-to-day attention should go.
+2. Insights: patterns, risks, and openings you see across emails and notes (e.g. promised follow-ups never sent, prospects going quiet, objections recurring, momentum worth capitalizing on).
+3. A prioritized task list for the coming days. Each task should be concrete and immediately actionable ("Call X about Y", "Reply to Z's question about W"), grounded in something in the record.
+4. Suggested views/reports the salesperson should check regularly, phrased as short recommendations.
+
+Write all user-facing text in ${workingLanguage === 'fr' ? 'French' : 'English'}.
+
+Output ONLY valid JSON (no markdown fences) in this exact shape:
+{
+  "summary": "string",
+  "insights": [
+    {
+      "title": "string",
+      "detail": "1-3 sentences",
+      "severity": "opportunity|warning|info",
+      "prospectIds": ["prospect-001"]
+    }
+  ],
+  "tasks": [
+    {
+      "prospectId": "prospect-001 or null if not prospect-specific",
+      "title": "string",
+      "rationale": "1-2 sentences citing the email/note that motivates it",
+      "priority": "high|medium|low",
+      "category": "follow_up|call|email|meeting|relationship|admin",
+      "suggestedTiming": "e.g. today, this week, before Friday"
+    }
+  ],
+  "suggestedViews": ["string"]
+}`;
+
+  const message = await client.messages.create({
+    model: BRIEFING_MODEL,
+    max_tokens: 4000,
+    messages: [{ role: 'user', content: prompt }],
+  });
+
+  let text = message.content[0].type === 'text' ? message.content[0].text : '{}';
+  // Strip markdown fences if the model added them despite instructions
+  text = text.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+  const parsed = JSON.parse(text);
+
+  const now = new Date().toISOString();
+  const prospectById = new Map(prospects.map((p) => [p.id, p]));
+
+  const tasks: SalesTask[] = (parsed.tasks || []).map((t: any, index: number) => {
+    const prospect = t.prospectId ? prospectById.get(t.prospectId) : undefined;
+    return {
+      id: `task-${Date.now()}-${index}`,
+      prospectId: prospect ? t.prospectId : undefined,
+      prospectName: prospect ? `${prospect.firstName} ${prospect.lastName}` : undefined,
+      title: t.title,
+      rationale: t.rationale,
+      priority: t.priority === 'high' || t.priority === 'low' ? t.priority : 'medium',
+      category: t.category || 'follow_up',
+      suggestedTiming: t.suggestedTiming,
+      done: false,
+      createdAt: now,
+    };
+  });
+
+  const briefing: SalesBriefing = {
+    generatedAt: now,
+    summary: parsed.summary || '',
+    insights: (parsed.insights || []).map((i: any) => ({
+      title: i.title,
+      detail: i.detail,
+      severity: i.severity === 'opportunity' || i.severity === 'warning' ? i.severity : 'info',
+      prospectIds: Array.isArray(i.prospectIds) ? i.prospectIds.filter((id: string) => prospectById.has(id)) : [],
+    })),
+    suggestedViews: Array.isArray(parsed.suggestedViews) ? parsed.suggestedViews : [],
+  };
+
+  return { briefing, tasks };
 }
 
 export async function draftOutreach(
