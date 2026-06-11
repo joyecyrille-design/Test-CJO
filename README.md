@@ -27,13 +27,26 @@ Each prospect follows a **"storytelling journey"** — a curated sequence of mon
 - **Salutation overrides** for precise, hardcoded addressing
 - All AI-generated content respects these preferences
 
-### AI-Powered Features (Claude Sonnet 4)
+### AI-Powered Features (Claude Opus 4.8)
 1. **Action Trigger** — Analyzes engagement and recommends next step: send_content / call_now / propose_meeting / invite_to_event
 2. **Call Brief** — One-click AI summary before a call: "Here's what [Name] knows, what resonated, what to focus on"
 3. **Content Gap Detection** — Flags if prospect hasn't been touched in 6+ weeks
 4. **Draft Message** — AI drafts outreach email/LinkedIn/WhatsApp in correct language, register, and salutation
 5. **Journey Planner** — Recommends next 3 monthly content pieces with rationale
 6. **Narrative Thread** — AI-generated intro paragraph for each content piece
+7. **Daily Briefing** — Reads every email and note across all prospects and produces a focus summary, insights, and a prioritized to-do list
+
+### Sales Insights & Daily Briefing
+The **Insights** tab turns the CRM's communication record into day-to-day guidance:
+- **AI briefing** — Claude reads all emails, calls, meetings, and notes (deliberately excluding opportunities and fund-interest data) and returns:
+  - *Today's Focus* — a short summary of where attention should go
+  - *Insights* — patterns, risks, and openings spotted across communications
+  - *To-Do List* — concrete, prioritized tasks grounded in specific emails/notes, persisted across sessions with check-off and delete
+  - *Suggested Routines* — views and reports worth checking regularly
+- **Always-on reports** (no API key required):
+  - *This Week's Activity* — emails / calls / meetings counters
+  - *Promised Follow-Ups* — pending next actions from the interaction log
+  - *Going Quiet* — prospects with no touchpoint in 21+ days
 
 ### Prospect Management
 - Full contact information (email, phone, LinkedIn)
@@ -58,7 +71,7 @@ Each prospect follows a **"storytelling journey"** — a curated sequence of mon
 - **Frontend:** React 18 + TypeScript
 - **Styling:** Tailwind CSS + custom navy/gold theme
 - **Build:** Vite
-- **AI:** Anthropic Claude API (Claude Sonnet 4.0)
+- **AI:** Anthropic Claude API (Claude Opus 4.8)
 - **State:** React Context + localStorage persistence
 - **No backend required** — all AI calls client-side
 
@@ -83,6 +96,7 @@ src/
 │       • generateProspectSummary()
 │       • detectContentGap()
 │       • draftOutreach()
+│       • generateSalesBriefing()
 │
 ├── components/
 │   ├── Dashboard.tsx               # Main pipeline view (Kanban)
@@ -254,7 +268,7 @@ Each AI call uses approximately:
 - **Content Gap Detection:** ~150–200 tokens
 - **Draft Message:** ~250–400 tokens
 
-Anthropic Claude Sonnet 4 is cost-effective for this use case. Typical salesperson using 10–15 prospects might use 2–5k tokens/month.
+The daily briefing reads the full communication record, so it scales with CRM size (~1–4k input tokens for 10–15 prospects per run). Typical salesperson using 10–15 prospects might use a few thousand tokens/month plus one briefing run per working day.
 
 ## Building & Deploying
 

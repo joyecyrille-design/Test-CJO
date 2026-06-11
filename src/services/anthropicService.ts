@@ -11,9 +11,14 @@ import {
   SalesTask,
 } from '../types';
 
-const MODEL = 'claude-sonnet-4-20250514';
-const BRIEFING_MODEL = 'claude-opus-4-8';
+const MODEL = 'claude-opus-4-8';
 const MAX_TOKENS = 1000;
+
+// Models sometimes wrap JSON in markdown fences despite instructions
+const parseJsonResponse = (text: string): any => {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+  return JSON.parse(cleaned);
+};
 
 const getToneDescription = (prospect: Prospect): string => {
   const { language, toneRegister, gender } = prospect.communicationPreferences;
@@ -153,8 +158,7 @@ Output JSON in this exact format (NO markdown, just JSON):
   });
 
   const text = message.content[0].type === 'text' ? message.content[0].text : '{}';
-  const parsed = JSON.parse(text);
-  return parsed;
+  return parseJsonResponse(text);
 }
 
 export async function generateCallMeetingTrigger(
@@ -199,7 +203,7 @@ Output JSON:
   });
 
   const text = message.content[0].type === 'text' ? message.content[0].text : '{}';
-  const parsed = JSON.parse(text);
+  const parsed = parseJsonResponse(text);
   return {
     actionTrigger: parsed.actionTrigger,
     rationale: parsed.rationale,
@@ -380,15 +384,13 @@ Output ONLY valid JSON (no markdown fences) in this exact shape:
 }`;
 
   const message = await client.messages.create({
-    model: BRIEFING_MODEL,
+    model: MODEL,
     max_tokens: 4000,
     messages: [{ role: 'user', content: prompt }],
   });
 
-  let text = message.content[0].type === 'text' ? message.content[0].text : '{}';
-  // Strip markdown fences if the model added them despite instructions
-  text = text.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-  const parsed = JSON.parse(text);
+  const text = message.content[0].type === 'text' ? message.content[0].text : '{}';
+  const parsed = parseJsonResponse(text);
 
   const now = new Date().toISOString();
   const prospectById = new Map(prospects.map((p) => [p.id, p]));

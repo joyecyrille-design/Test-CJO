@@ -69,7 +69,8 @@ export default function AIRecommendations({ prospectId }: AIRecommendationsProps
     setError('');
     try {
       const interactions = getProspectInteractions(prospectId);
-      const brief = await generateProspectSummary(client, prospect, interactions, settings.workingLanguage);
+      const workingLanguage = settings.workingLanguage === 'fr' ? 'fr' : 'en';
+      const brief = await generateProspectSummary(client, prospect, interactions, workingLanguage);
       setResult(brief);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error generating brief');
@@ -243,7 +244,7 @@ export default function AIRecommendations({ prospectId }: AIRecommendationsProps
       )}
 
       <p className="text-xs text-slate-500 mt-3 text-center">
-        Powered by Claude Sonnet 4
+        Powered by Claude Opus 4.8
       </p>
     </div>
   );
