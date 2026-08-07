@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accès Pompiers – Plan de Site &amp; Carte</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+<style>
+  :root{
+    --bg:#14171a;
+    --panel:#1c2126;
+    --panel-2:#232830;
+    --border:#333c44;
+    --text:#eef1f3;
+    --muted:#9aa5ad;
+    --red:#d32f2f;
+    --red-dark:#a31515;
+    --amber:#f9a825;
+    --green:#2e7d32;
+    --blue:#1e6fbf;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+  }
+  button, select, input, textarea{
+    font-family:inherit;
+    font-size:15px;
+  }
+  button{
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    padding:10px 14px;
+    font-weight:600;
+    transition:filter .15s ease, transform .05s ease;
+  }
+  button:active{transform:scale(.97);}
+  button:hover{filter:brightness(1.12);}
+  .btn-red{background:var(--red);color:#fff;}
+  .btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-ghost{background:var(--panel-2);color:var(--text);}
+  .btn-green{background:var(--green);color:#fff;}
+  .btn-blue{background:var(--blue);color:#fff;}
+  .btn-sm{padding:6px 10px;font-size:13px;border-radius:6px;}
+  input[type=text], input[type=tel], input[type=number], textarea, select{
+    background:var(--panel-2);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:9px 10px;
+    width:100%;
+  }
+  input:focus, textarea:focus, select:focus{outline:2px solid var(--amber);}
+  label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;}
+
+  /* ---- top emergency bar ---- */
+  .emergency-bar{
+    background:var(--red-dark);
+    color:#fff;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 18px;
+    align-items:center;
+    padding:6px 16px;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  .emergency-bar span b{font-size:16px;margin-right:4px;}
+
+  /* ---- header ---- */
+  header{
+    background:linear-gradient(90deg,#1a1e22,#20262c);
+    border-bottom:2px solid var(--red);
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  header h1{
+    font-size:19px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    white-space:nowrap;
+  }
+  header h1 .badge{
+    background:var(--red);
+    padding:2px 8px;
+    border-radius:6px;
+    font-size:12px;
+    letter-spacing:.05em;
+  }
+  .site-controls{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-left:auto;
+  }
+  .site-controls select{min-width:180px;}
+  .toolbar{
+    display:flex;
+    gap:8px;
+    padding:10px 18px;
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .tabs{
+    display:flex;
+    gap:4px;
+  }
+  .tab-btn{
+    background:var(--panel-2);
+    color:var(--muted);
+    border-radius:8px 8px 0 0;
+    padding:9px 16px;
+  }
+  .tab-btn.active{
+    background:var(--red);
+    color:#fff;
+  }
+  .spacer{flex:1;}
+
+  main{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:16px;
+    padding:16px 18px 40px;
+    max-width:1500px;
+    margin:0 auto;
+  }
+  @media (max-width:920px){
+    main{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px;
+  }
+  .panel h2{
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--muted);
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  /* ---- plan tab ---- */
+  #tab-plan, #tab-map, #tab-info{display:none;}
+  #tab-plan.active, #tab-map.active, #tab-info.active{display:block;}
+
+  .plan-upload-zone{
+    border:2px dashed var(--border);
+    border-radius:var(--radius);
+    padding:40px 20px;
+    text-align:center;
+    color:var(--muted);
+  }
+  .plan-wrap{
+    position:relative;
+    display:inline-block;
+    width:100%;
+    line-height:0;
+    background:#0c0e10;
+    border-radius:8px;
+    overflow:hidden;
+    cursor:crosshair;
+  }
+  .plan-wrap img{
+    width:100%;
+    display:block;
+    user-select:none;
+    -webkit-user-drag:none;
+  }
+  .pin{
+    position:absolute;
+    transform:translate(-50%,-100%);
+    cursor:pointer;
+    text-align:center;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));
+  }
+  .pin .dot{
+    width:30px;height:30px;border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid #fff;
+  }
+  .pin .dot span{transform:rotate(45deg);font-size:15px;}
+  .pin .lbl{
+    background:rgba(0,0,0,.72);
+    color:#fff;
+    font-size:11px;
+    padding:1px 5px;
+    border-radius:4px;
+    white-space:nowrap;
+    margin-top:2px;
+    display:inline-block;
+  }
+
+  .legend{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-top:10px;
+  }
+  .legend label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    text-transform:none;
+    font-weight:400;
+    color:var(--text);
+    font-size:13.5px;
+    cursor:pointer;
+  }
+  .legend .swatch{
+    width:16px;height:16px;border-radius:50%;flex:none;
+  }
+
+  .marker-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;}
+  .marker-list li{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:8px 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13.5px;
+  }
+  .marker-list li .mi-icon{font-size:16px;}
+  .marker-list li .mi-text{flex:1;}
+  .marker-list li .mi-text small{display:block;color:var(--muted);}
+  .marker-list li button{padding:4px 8px;font-size:12px;}
+  .empty-hint{color:var(--muted);font-size:13.5px;padding:8px 2px;}
+
+  /* ---- map tab ---- */
+  #accessMap{
+    height:480px;
+    border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .map-toolbar{
+    display:flex;
+    gap:8px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .map-toolbar input{flex:1;min-width:160px;}
+  .coord-readout{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--muted);
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .coord-readout b{color:var(--text);}
+
+  /* ---- info tab ---- */
+  .info-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:0 16px;
+  }
+  @media (max-width:600px){.info-grid{grid-template-columns:1fr;}}
+  .info-grid .full{grid-column:1/-1;}
+
+  /* ---- modal ---- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);
+    display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    width:100%;max-width:420px;
+    max-height:90vh;overflow:auto;
+  }
+  .modal h3{margin:0 0 8px;font-size:17px;}
+  .modal .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    padding:20px;
+  }
+
+  /* ---- print ---- */
+  @media print{
+    .emergency-bar, .toolbar, footer, .site-controls, .no-print{display:none !important;}
+    header{border-bottom:2px solid #000;}
+    body{background:#fff;color:#000;}
+    #tab-plan, #tab-info{display:block !important;}
+    #tab-map{display:none !important;}
+    main{grid-template-columns:1fr;padding:0;}
+    .panel{border:1px solid #999;background:#fff;color:#000;}
+    .pin .lbl{background:#000;}
+  }
+
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#3a4148;border-radius:6px;}
+</style>
+</head>
+<body>
+
+<div class="emergency-bar">
+  <span><b>18</b>Pompiers</span>
+  <span><b>112</b>Urgence Europe</span>
+  <span><b>15</b>SAMU</span>
+  <span><b>17</b>Police</span>
+  <span id="onsiteContactBar" style="margin-left:auto;"></span>
+</div>
+
+<header>
+  <h1>🚒 Accès Pompiers <span class="badge">SIS · Plan &amp; Carte</span></h1>
+  <div class="site-controls">
+    <select id="siteSelect" title="Choisir un site"></select>
+    <button class="btn-ghost btn-sm" id="btnNewSite">+ Nouveau site</button>
+    <button class="btn-outline btn-sm" id="btnDeleteSite">Supprimer</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="plan">📐 Plan du site</button>
+    <button class="tab-btn" data-tab="map">🗺️ Carte d'accès</button>
+    <button class="tab-btn" data-tab="info">📋 Fiche établissement</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn-ghost btn-sm" id="btnHelp">❓ Aide</button>
+  <button class="btn-ghost btn-sm" id="btnExport">⬇ Exporter</button>
+  <button class="btn-ghost btn-sm" id="btnImportTrigger">⬆ Importer</button>
+  <input type="file" id="btnImport" accept="application/json" style="display:none;">
+  <button class="btn-red btn-sm" id="btnPrint">🖨 Imprimer</button>
+</div>
+
+<main>
+  <!-- LEFT / CENTER COLUMN -->
+  <div>
+    <!-- PLAN TAB -->
+    <section id="tab-plan" class="active panel">
+      <h2>Plan du site<span style="font-weight:400;text-transform:none;color:var(--muted);font-size:12px;">cliquez sur le plan pour ajouter un repère</span></h2>
+      <div id="planUploadZone" class="plan-upload-zone">
+        <p>📷 Aucun plan chargé.</p>
+        <button class="btn-red" id="btnChoosePlan">Charger un plan (image)</button>
+        <input type="file" id="planFileInput" accept="image/*" style="display:none;">
+      </div>
+      <div id="planWrapContainer" style="display:none;">
+        <div class="plan-wrap" id="planWrap">
+          <img id="planImg" src="" alt="Plan du site">
+        </div>
+        <div class="no-print" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-ghost btn-sm" id="btnReplacePlan">Remplacer le plan</button>
+          <button class="btn-outline btn-sm" id="btnClearPlan">Retirer le plan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAP TAB -->
+    <section id="tab-map" class="panel">
+      <h2>Carte d'accès véhicules</h2>
+      <div class="map-toolbar no-print">
+        <input type="text" id="addressSearch" placeholder="Rechercher une adresse…">
+        <button class="btn-ghost btn-sm" id="btnSearchAddress">Rechercher</button>
+        <button class="btn-blue btn-sm" id="btnLocateMe">📍 Ma position</button>
+        <button class="btn-green btn-sm" id="btnDirections">🧭 Itinéraire (Google Maps)</button>
+      </div>
+      <div id="accessMap"></div>
+      <div class="coord-readout">
+        <span>Site : <b id="coordSite">non défini</b></span>
+        <span id="coordDistanceWrap" style="display:none;">Distance depuis ma position : <b id="coordDistance">–</b></span>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin-top:8px;">Glissez le repère rouge 🚒 sur la carte pour positionner précisément le site. La carte nécessite une connexion internet.</p>
+    </section>
+
+    <!-- INFO TAB -->
+    <section id="tab-info" class="panel">
+      <h2>Fiche établissement</h2>
+      <div class="info-grid">
+        <div>
+          <label for="fName">Nom du site</label>
+          <input type="text" id="fName" placeholder="Ex : Entrepôt Nord — Bât. A">
+        </div>
+        <div>
+          <label for="fType">Type de bâtiment / ERP</label>
+          <input type="text" id="fType" placeholder="Ex : ERP type M, 3e catégorie">
+        </div>
+        <div class="full">
+          <label for="fAddress">Adresse</label>
+          <input type="text" id="fAddress" placeholder="Adresse complète">
+        </div>
+        <div>
+          <label for="fFloors">Nombre d'étages / niveaux</label>
+          <input type="text" id="fFloors" placeholder="Ex : R+3, 1 sous-sol">
+        </div>
+        <div>
+          <label for="fOccupancy">Effectif maximal</label>
+          <input type="text" id="fOccupancy" placeholder="Ex : 250 personnes">
+        </div>
+        <div>
+          <label for="fContactName">Contact sur site</label>
+          <input type="text" id="fContactName" placeholder="Nom du référent">
+        </div>
+        <div>
+          <label for="fContactPhone">Téléphone contact sur site</label>
+          <input type="tel" id="fContactPhone" placeholder="Ex : 06 12 34 56 78">
+        </div>
+        <div>
+          <label for="fWater">Alimentation en eau</label>
+          <input type="text" id="fWater" placeholder="Ex : 2 bornes DN100, débit 60m³/h">
+        </div>
+        <div>
+          <label for="fAccessCode">Code d'accès / digicode</label>
+          <input type="text" id="fAccessCode" placeholder="Ex : Portail A1234#">
+        </div>
+        <div class="full">
+          <label for="fRisks">Risques particuliers</label>
+          <textarea id="fRisks" rows="3" placeholder="Ex : Stockage de produits inflammables, cuve de gaz, présence d'amiante…"></textarea>
+        </div>
+        <div class="full">
+          <label for="fInstructions">Consignes particulières d'intervention</label>
+          <textarea id="fInstructions" rows="3" placeholder="Ex : Couper l'électricité au TGBT avant intervention, animal de garde…"></textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="panel">
+      <h2>Légende des repères</h2>
+      <div class="legend" id="legendList"></div>
+    </div>
+    <div class="panel">
+      <h2>Repères du plan (<span id="markerCount">0</span>)</h2>
+      <ul class="marker-list" id="markerList"></ul>
+      <p class="empty-hint" id="markerEmptyHint">Aucun repère. Cliquez sur le plan pour en ajouter.</p>
+    </div>
+  </div>
+</main>
+
+<footer>Outil hors-ligne (plan) — données stockées localement dans ce navigateur. Pensez à exporter (⬇) régulièrement pour sauvegarder / partager.</footer>
+
+<!-- Marker modal -->
+<div class="modal-overlay" id="markerModalOverlay">
+  <div class="modal">
+    <h3 id="markerModalTitle">Ajouter un repère</h3>
+    <label for="mCat">Catégorie</label>
+    <select id="mCat"></select>
+    <label for="mLabel">Libellé</label>
+    <input type="text" id="mLabel" placeholder="Ex : Borne incendie n°3">
+    <label for="mNote">Note (optionnel)</label>
+    <textarea id="mNote" rows="2" placeholder="Détails utiles pour l'intervention"></textarea>
+    <div class="actions">
+      <button class="btn-red" id="mSave">Enregistrer</button>
+      <button class="btn-outline" id="mDelete" style="display:none;">Supprimer</button>
+      <button class="btn-ghost" id="mCancel">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="modal-overlay" id="helpModalOverlay">
+  <div class="modal">
+    <h3>❓ Aide rapide</h3>
+    <p style="font-size:14px;line-height:1.5;">
+      <b>1. Plan du site</b> — Chargez une image du plan (PDF exporté en image, photo, plan interne). Cliquez n'importe où sur le plan pour poser un repère (borne incendie, accès véhicule, coupures, zone à risque…).<br><br>
+      <b>2. Carte d'accès</b> — Positionnez précisément le site sur la carte (recherche d'adresse ou glisser le repère), puis générez un itinéraire routier vers le site.<br><br>
+      <b>3. Fiche établissement</b> — Renseignez les informations utiles à l'intervention (risques, contacts, alimentation en eau, consignes).<br><br>
+      <b>4. Plusieurs sites</b> — Créez une fiche par établissement via « + Nouveau site » en haut à droite.<br><br>
+      <b>5. Sauvegarde</b> — Tout est enregistré automatiquement dans ce navigateur. Utilisez « Exporter » pour créer un fichier de sauvegarde, et « Importer » pour le recharger sur un autre poste.<br><br>
+      <b>6. Impression</b> — Le bouton « Imprimer » génère une version papier (plan + fiche) à ranger dans le classeur du véhicule.
+    </p>
+    <div class="actions"><button class="btn-red" id="helpClose">Fermer</button></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "ffAccessSites_v1";
+
+  var CATEGORIES = {
+    hydrant:      {label:"Borne / poteau incendie",        icon:"🚰", color:"#e53935"},
+    vehicle:      {label:"Accès véhicules de secours",      icon:"🚒", color:"#fb8c00"},
+    entrance:     {label:"Entrée bâtiment",                 icon:"🚪", color:"#1e88e5"},
+    gas:          {label:"Coupure gaz",                     icon:"🔥", color:"#f4511e"},
+    electric:     {label:"Coupure électrique",               icon:"⚡", color:"#fdd835"},
+    assembly:     {label:"Point de rassemblement",           icon:"👥", color:"#43a047"},
+    hazard:       {label:"Zone à risque / matières dangereuses", icon:"☣️", color:"#8e24aa"},
+    command:      {label:"Poste de commandement",            icon:"📡", color:"#00897b"},
+    stairs:       {label:"Escalier",                         icon:"🪜", color:"#757575"},
+    elevator:     {label:"Ascenseur",                        icon:"🛗", color:"#546e7a"},
+    water:        {label:"Réserve d'eau / citerne",          icon:"💧", color:"#1565c0"},
+    other:        {label:"Autre",                            icon:"📍", color:"#c62828"}
+  };
+
+  var state = {
+    sites: [],
+    currentId: null
+  };
+
+  var map = null, mapMarker = null, meMarker = null, meLine = null;
+  var pendingPlanClick = null; // {x,y} relative 0..1
+  var editingMarkerId = null;
+
+  // ---------- persistence ----------
+  function load(){
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      try{
+        var parsed = JSON.parse(raw);
+        if(parsed && parsed.sites && parsed.sites.length){
+          state = parsed;
+          return;
+        }
+      }catch(e){}
+    }
+    state = {sites:[freshSite("Nouveau site 1")], currentId:null};
+    state.currentId = state.sites[0].id;
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+  function freshSite(name){
+    return {
+      id: uid(),
+      name: name || "Nouveau site",
+      type:"", address:"", floors:"", occupancy:"",
+      contactName:"", contactPhone:"", water:"", accessCode:"",
+      risks:"", instructions:"",
+      lat:null, lng:null,
+      planImage:null,
+      markers:[]
+    };
+  }
+  function uid(){ return "id"+Math.random().toString(36).slice(2,10)+Date.now().toString(36); }
+
+  function currentSite(){
+    var s = state.sites.find(function(s){return s.id===state.currentId;});
+    if(!s){ s = state.sites[0]; state.currentId = s ? s.id : null; }
+    return s;
+  }
+
+  // ---------- init UI ----------
+  function init(){
+    load();
+    buildLegend();
+    buildCategorySelect();
+    renderSiteSelect();
+    renderAll();
+    bindEvents();
+  }
+
+  function renderAll(){
+    var site = currentSite();
+    if(!site) return;
+    renderPlanTab(site);
+    renderInfoTab(site);
+    renderMarkerList(site);
+    renderOnsiteContactBar(site);
+    if(map){ updateMapForSite(site); }
+  }
+
+  function renderOnsiteContactBar(site){
+    var el = document.getElementById("onsiteContactBar");
+    if(site.contactName || site.contactPhone){
+      el.textContent = "Contact site : " + (site.contactName||"") + (site.contactPhone ? " — " + site.contactPhone : "");
+    } else {
+      el.textContent = "";
+    }
+  }
+
+  // ---------- site selector ----------
+  function renderSiteSelect(){
+    var sel = document.getElementById("siteSelect");
+    sel.innerHTML = "";
+    state.sites.forEach(function(s){
+      var opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name || "(sans nom)";
+      if(s.id === state.currentId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  // ---------- tabs ----------
+  function switchTab(name){
+    document.querySelectorAll(".tab-btn").forEach(function(b){
+      b.classList.toggle("active", b.dataset.tab===name);
+    });
+    ["plan","map","info"].forEach(function(t){
+      document.getElementById("tab-"+t).classList.toggle("active", t===name);
+    });
+    if(name==="map"){
+      ensureMap();
+      setTimeout(function(){ if(map) map.invalidateSize(); }, 50);
+    }
+  }
+
+  // ---------- plan tab ----------
+  function renderPlanTab(site){
+    var zone = document.getElementById("planUploadZone");
+    var wrapC = document.getElementById("planWrapContainer");
+    var img = document.getElementById("planImg");
+    if(site.planImage){
+      zone.style.display = "none";
+      wrapC.style.display = "block";
+      img.src = site.planImage;
+    } else {
+      zone.style.display = "block";
+      wrapC.style.display = "none";
+    }
+    renderPins(site);
+  }
+
+  function renderPins(site){
+    var wrap = document.getElementById("planWrap");
+    wrap.querySelectorAll(".pin").forEach(function(p){p.remove();});
+    site.markers.forEach(function(m){
+      if(!isCategoryVisible(m.cat)) return;
+      var cat = CATEGORIES[m.cat] || CATEGORIES.other;
+      var pin = document.createElement("div");
+      pin.className = "pin";
+      pin.style.left = (m.x*100)+"%";
+      pin.style.top = (m.y*100)+"%";
+      pin.innerHTML = '<div class="dot" style="background:'+cat.color+';"><span>'+cat.icon+'</span></div>' +
+                      (m.label ? '<div class="lbl">'+escapeHtml(m.label)+'</div>' : '');
+      pin.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        openMarkerModal(m);
+      });
+      wrap.appendChild(pin);
+    });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---------- category visibility (legend) ----------
+  var hiddenCats = {};
+  function isCategoryVisible(cat){ return !hiddenCats[cat]; }
+
+  function buildLegend(){
+    var list = document.getElementById("legendList");
+    list.innerHTML = "";
+    Object.keys(CATEGORIES).forEach(function(key){
+      var cat = CATEGORIES[key];
+      var lab = document.createElement("label");
+      lab.innerHTML = '<input type="checkbox" checked data-cat="'+key+'"> <span class="swatch" style="background:'+cat.color+'"></span> '+cat.icon+' '+cat.label;
+      list.appendChild(lab);
+    });
+    list.addEventListener("change", function(e){
+      if(e.target.matches("input[type=checkbox]")){
+        var cat = e.target.dataset.cat;
+        hiddenCats[cat] = !e.target.checked;
+        renderPins(currentSite());
+      }
+    });
+  }
+
+  function buildCategorySelect(){
+    var sel = document.getElementById("mCat");
+    sel.innerHTML = "";
+    Object.keys(CATEGORIES).forEach(function(key){
+      var opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = CATEGORIES[key].icon+" "+CATEGORIES[key].label;
+      sel.appendChild(opt);
+    });
+  }
+
+  // ---------- marker list sidebar ----------
+  function renderMarkerList(site){
+    var ul = document.getElementById("markerList");
+    var hint = document.getElementById("markerEmptyHint");
+    ul.innerHTML = "";
+    document.getElementById("markerCount").textContent = site.markers.length;
+    if(!site.markers.length){ hint.style.display="block"; return; }
+    hint.style.display = "none";
+    site.markers.forEach(function(m){
+      var cat = CATEGORIES[m.cat] || CATEGORIES.other;
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="mi-icon">'+cat.icon+'</span>' +
+        '<span class="mi-text">'+escapeHtml(m.label || cat.label)+(m.note ? '<small>'+escapeHtml(m.note)+'</small>' : '')+'</span>' +
+        '<button class="btn-ghost" data-edit="'+m.id+'">✎</button>' +
+        '<button class="btn-outline" data-del="'+m.id+'">🗑</button>';
+      ul.appendChild(li);
+    });
+    ul.querySelectorAll("[data-edit]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var m = currentSite().markers.find(function(x){return x.id===b.dataset.edit;});
+        if(m) openMarkerModal(m);
+      });
+    });
+    ul.querySelectorAll("[data-del]").forEach(function(b){
+      b.addEventListener("click", function(){
+        deleteMarker(b.dataset.del);
+      });
+    });
+  }
+
+  // ---------- marker modal ----------
+  function openMarkerModal(existing){
+    editingMarkerId = existing ? existing.id : null;
+    document.getElementById("markerModalTitle").textContent = existing ? "Modifier le repère" : "Ajouter un repère";
+    document.getElementById("mCat").value = existing ? existing.cat : "hydrant";
+    document.getElementById("mLabel").value = existing ? (existing.label||"") : "";
+    document.getElementById("mNote").value = existing ? (existing.note||"") : "";
+    document.getElementById("mDelete").style.display = existing ? "inline-block" : "none";
+    document.getElementById("markerModalOverlay").classList.add("open");
+  }
+  function closeMarkerModal(){
+    document.getElementById("markerModalOverlay").classList.remove("open");
+    pendingPlanClick = null;
+    editingMarkerId = null;
+  }
+  function saveMarkerModal(){
+    var site = currentSite();
+    var cat = document.getElementById("mCat").value;
+    var label = document.getElementById("mLabel").value.trim();
+    var note = document.getElementById("mNote").value.trim();
+    if(editingMarkerId){
+      var m = site.markers.find(function(x){return x.id===editingMarkerId;});
+      if(m){ m.cat=cat; m.label=label; m.note=note; }
+    } else if(pendingPlanClick){
+      site.markers.push({id:uid(), cat:cat, label:label, note:note, x:pendingPlanClick.x, y:pendingPlanClick.y});
+    }
+    save();
+    renderPins(site);
+    renderMarkerList(site);
+    closeMarkerModal();
+  }
+  function deleteMarker(id){
+    var site = currentSite();
+    site.markers = site.markers.filter(function(m){return m.id!==id;});
+    save();
+    renderPins(site);
+    renderMarkerList(site);
+    closeMarkerModal();
+  }
+
+  // ---------- info tab ----------
+  var INFO_FIELDS = [
+    ["fName","name"],["fType","type"],["fAddress","address"],["fFloors","floors"],
+    ["fOccupancy","occupancy"],["fContactName","contactName"],["fContactPhone","contactPhone"],
+    ["fWater","water"],["fAccessCode","accessCode"],["fRisks","risks"],["fInstructions","instructions"]
+  ];
+  function renderInfoTab(site){
+    INFO_FIELDS.forEach(function(pair){
+      document.getElementById(pair[0]).value = site[pair[1]] || "";
+    });
+  }
+  function bindInfoInputs(){
+    INFO_FIELDS.forEach(function(pair){
+      document.getElementById(pair[0]).addEventListener("input", function(e){
+        var site = currentSite();
+        site[pair[1]] = e.target.value;
+        save();
+        if(pair[1]==="name"){ renderSiteSelect(); }
+        if(pair[1]==="contactName" || pair[1]==="contactPhone"){ renderOnsiteContactBar(site); }
+      });
+    });
+  }
+
+  // ---------- image upload / resize ----------
+  function handlePlanFile(file){
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e){
+      resizeImage(e.target.result, 1600, 0.82).then(function(dataUrl){
+        var site = currentSite();
+        site.planImage = dataUrl;
+        save();
+        renderPlanTab(site);
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+  function resizeImage(dataUrl, maxW, quality){
+    return new Promise(function(resolve){
+      var img = new Image();
+      img.onload = function(){
+        var scale = Math.min(1, maxW/img.width);
+        var w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = function(){ resolve(dataUrl); };
+      img.src = dataUrl;
+    });
+  }
+
+  // ---------- map ----------
+  function ensureMap(){
+    if(map) return;
+    map = L.map("accessMap").setView([46.6, 2.4], 6); // default: center of France
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    var siteIcon = L.divIcon({
+      className:"",
+      html:'<div style="font-size:30px;transform:translate(-50%,-90%);">🚒</div>',
+      iconSize:[0,0]
+    });
+    mapMarker = L.marker(map.getCenter(), {draggable:true, icon:siteIcon}).addTo(map);
+    mapMarker.on("dragend", function(){
+      var ll = mapMarker.getLatLng();
+      var site = currentSite();
+      site.lat = ll.lat; site.lng = ll.lng;
+      save();
+      updateCoordReadout(site);
+    });
+    updateMapForSite(currentSite());
+  }
+
+  function updateMapForSite(site){
+    if(!map) return;
+    if(site.lat!=null && site.lng!=null){
+      var ll = [site.lat, site.lng];
+      map.setView(ll, 15);
+      mapMarker.setLatLng(ll);
+    } else {
+      map.setView([46.6,2.4], 6);
+      mapMarker.setLatLng(map.getCenter());
+    }
+    updateCoordReadout(site);
+    document.getElementById("coordDistanceWrap").style.display = "none";
+  }
+
+  function updateCoordReadout(site){
+    var el = document.getElementById("coordSite");
+    if(site.lat!=null && site.lng!=null){
+      el.textContent = site.lat.toFixed(5)+", "+site.lng.toFixed(5);
+    } else {
+      el.textContent = "non défini";
+    }
+  }
+
+  function searchAddress(){
+    var q = document.getElementById("addressSearch").value.trim();
+    if(!q) return;
+    var btn = document.getElementById("btnSearchAddress");
+    btn.textContent = "Recherche…";
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(results){
+        btn.textContent = "Rechercher";
+        if(results && results.length){
+          var r = results[0];
+          var site = currentSite();
+          site.lat = parseFloat(r.lat);
+          site.lng = parseFloat(r.lon);
+          if(!site.address) site.address = r.display_name;
+          save();
+          renderInfoTab(site);
+          updateMapForSite(site);
+        } else {
+          alert("Adresse introuvable.");
+        }
+      })
+      .catch(function(){
+        btn.textContent = "Rechercher";
+        alert("Recherche impossible (connexion internet requise).");
+      });
+  }
+
+  function locateMe(){
+    if(!navigator.geolocation){ alert("Géolocalisation non disponible sur ce navigateur."); return; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat = pos.coords.latitude, lng = pos.coords.longitude;
+      if(!map) ensureMap();
+      var meIcon = L.divIcon({className:"", html:'<div style="font-size:24px;transform:translate(-50%,-90%);">📍</div>', iconSize:[0,0]});
+      if(meMarker) map.removeLayer(meMarker);
+      meMarker = L.marker([lat,lng], {icon:meIcon}).addTo(map);
+      var site = currentSite();
+      if(site.lat!=null && site.lng!=null){
+        if(meLine) map.removeLayer(meLine);
+        meLine = L.polyline([[lat,lng],[site.lat,site.lng]], {color:"#f9a825", dashArray:"6,6"}).addTo(map);
+        var dist = haversine(lat,lng,site.lat,site.lng);
+        document.getElementById("coordDistance").textContent = dist.toFixed(2)+" km";
+        document.getElementById("coordDistanceWrap").style.display = "inline";
+        map.fitBounds(meLine.getBounds(), {padding:[40,40]});
+      } else {
+        map.setView([lat,lng], 14);
+      }
+    }, function(){
+      alert("Impossible d'obtenir votre position.");
+    });
+  }
+
+  function haversine(lat1,lon1,lat2,lon2){
+    var R = 6371;
+    var dLat = (lat2-lat1)*Math.PI/180;
+    var dLon = (lon2-lon1)*Math.PI/180;
+    var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+            Math.sin(dLon/2)*Math.sin(dLon/2);
+    var c = 2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R*c;
+  }
+
+  function openDirections(){
+    var site = currentSite();
+    if(site.lat==null || site.lng==null){
+      alert("Positionnez d'abord le site sur la carte (recherche d'adresse ou glisser le repère).");
+      return;
+    }
+    window.open("https://www.google.com/maps/dir/?api=1&destination="+site.lat+","+site.lng, "_blank");
+  }
+
+  // ---------- export / import ----------
+  function exportJSON(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "acces-pompiers-sites-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function importJSON(file){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var parsed = JSON.parse(e.target.result);
+        if(parsed && parsed.sites && parsed.sites.length){
+          state = parsed;
+          if(!state.currentId) state.currentId = state.sites[0].id;
+          save();
+          renderSiteSelect();
+          renderAll();
+          alert("Import réussi ("+state.sites.length+" site(s)).");
+        } else {
+          alert("Fichier invalide.");
+        }
+      }catch(err){
+        alert("Impossible de lire ce fichier.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------- site management ----------
+  function newSite(){
+    var s = freshSite("Nouveau site "+(state.sites.length+1));
+    state.sites.push(s);
+    state.currentId = s.id;
+    save();
+    renderSiteSelect();
+    renderAll();
+    switchTab("info");
+    document.getElementById("fName").focus();
+  }
+  function deleteSite(){
+    if(state.sites.length<=1){ alert("Impossible de supprimer le dernier site."); return; }
+    var site = currentSite();
+    if(!confirm('Supprimer définitivement "'+site.name+'" ?')) return;
+    state.sites = state.sites.filter(function(s){return s.id!==site.id;});
+    state.currentId = state.sites[0].id;
+    save();
+    renderSiteSelect();
+    renderAll();
+  }
+  function switchSite(id){
+    state.currentId = id;
+    save();
+    renderAll();
+  }
+
+  // ---------- events ----------
+  function bindEvents(){
+    document.querySelectorAll(".tab-btn").forEach(function(b){
+      b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
+    });
+
+    document.getElementById("siteSelect").addEventListener("change", function(e){
+      switchSite(e.target.value);
+    });
+    document.getElementById("btnNewSite").addEventListener("click", newSite);
+    document.getElementById("btnDeleteSite").addEventListener("click", deleteSite);
+
+    document.getElementById("btnChoosePlan").addEventListener("click", function(){
+      document.getElementById("planFileInput").click();
+    });
+    document.getElementById("btnReplacePlan").addEventListener("click", function(){
+      document.getElementById("planFileInput").click();
+    });
+    document.getElementById("planFileInput").addEventListener("change", function(e){
+      if(e.target.files[0]) handlePlanFile(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("btnClearPlan").addEventListener("click", function(){
+      if(!confirm("Retirer le plan et tous ses repères ?")) return;
+      var site = currentSite();
+      site.planImage = null;
+      site.markers = [];
+      save();
+      renderPlanTab(site);
+      renderMarkerList(site);
+    });
+
+    document.getElementById("planWrap").addEventListener("click", function(e){
+      var rect = e.currentTarget.getBoundingClientRect();
+      var x = (e.clientX - rect.left)/rect.width;
+      var y = (e.clientY - rect.top)/rect.height;
+      pendingPlanClick = {x:x,y:y};
+      openMarkerModal(null);
+    });
+
+    document.getElementById("mSave").addEventListener("click", saveMarkerModal);
+    document.getElementById("mCancel").addEventListener("click", closeMarkerModal);
+    document.getElementById("mDelete").addEventListener("click", function(){
+      if(editingMarkerId) deleteMarker(editingMarkerId);
+    });
+    document.getElementById("markerModalOverlay").addEventListener("click", function(e){
+      if(e.target === e.currentTarget) closeMarkerModal();
+    });
+
+    document.getElementById("btnHelp").addEventListener("click", function(){
+      document.getElementById("helpModalOverlay").classList.add("open");
+    });
+    document.getElementById("helpClose").addEventListener("click", function(){
+      document.getElementById("helpModalOverlay").classList.remove("open");
+    });
+    document.getElementById("helpModalOverlay").addEventListener("click", function(e){
+      if(e.target === e.currentTarget) e.currentTarget.classList.remove("open");
+    });
+
+    document.getElementById("btnExport").addEventListener("click", exportJSON);
+    document.getElementById("btnImportTrigger").addEventListener("click", function(){
+      document.getElementById("btnImport").click();
+    });
+    document.getElementById("btnImport").addEventListener("change", function(e){
+      if(e.target.files[0]) importJSON(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("btnPrint").addEventListener("click", function(){ window.print(); });
+
+    document.getElementById("btnSearchAddress").addEventListener("click", searchAddress);
+    document.getElementById("addressSearch").addEventListener("keydown", function(e){
+      if(e.key==="Enter") searchAddress();
+    });
+    document.getElementById("btnLocateMe").addEventListener("click", locateMe);
+    document.getElementById("btnDirections").addEventListener("click", openDirections);
+
+    bindInfoInputs();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
